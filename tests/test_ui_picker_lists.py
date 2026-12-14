@@ -30,6 +30,7 @@ PICKER_TOOLS = [
     SRC / "semantic_model" / "_refresh_manager.py",
     SRC / "semantic_model" / "_vertipaq_analyzer.py",
     SRC / "semantic_model" / "_convert.py",
+    SRC / "security" / "_access_auditor.py",
 ]
 
 

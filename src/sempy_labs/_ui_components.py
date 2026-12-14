@@ -3095,3 +3095,412 @@ def _HTML(html: str):
     from IPython.display import HTML
 
     return HTML(html)
+
+
+# ---------------------------------------------------------------------------
+# Analytics building blocks (summary cards, tabs, severity pills, sortable /
+# searchable data tables, a time-series chart and a cancellable progress bar)
+# shared by the data-heavy admin tools (Capacity Analyzer, Access Auditor).
+# ---------------------------------------------------------------------------
+ANALYTICS_CSS = """
+.sl-a-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.sl-a-card {
+    border: 1px solid var(--ui-border); border-radius: 12px; padding: 12px 14px;
+    background: var(--ui-bg-secondary); min-width: 0;
+}
+.sl-a-card-label { font-size: 11.5px; color: var(--ui-text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+.sl-a-card-value { font-size: 22px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-a-card-sub { font-size: 12px; color: var(--ui-text-tertiary); margin-top: 2px; }
+.sl-a-card.sl-a-bad .sl-a-card-value { color: var(--ui-danger-text); }
+.sl-a-card.sl-a-warn .sl-a-card-value { color: var(--ui-warning-text); }
+.sl-a-card.sl-a-ok .sl-a-card-value { color: var(--ui-accent); }
+.sl-a-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--ui-border); margin: 16px 0 12px 0; overflow-x: auto; }
+.sl-a-tab {
+    appearance: none; border: none; background: transparent; color: var(--ui-text-secondary);
+    padding: 8px 12px; font: inherit; font-size: 13px; cursor: pointer; border-bottom: 2px solid transparent;
+    white-space: nowrap; transition: color 120ms ease, border-color 120ms ease;
+}
+.sl-a-tab:hover { color: var(--ui-text); }
+.sl-a-tab.sl-a-active { color: var(--ui-accent); border-bottom-color: var(--ui-accent); font-weight: 600; }
+.sl-a-tab-count { margin-left: 6px; font-size: 11px; padding: 1px 6px; border-radius: 10px; background: var(--ui-surface-2); color: var(--ui-text-secondary); }
+.sl-a-pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.sl-a-pill.sl-a-high { background: var(--ui-danger-bg); color: var(--ui-danger-text); }
+.sl-a-pill.sl-a-medium { background: var(--ui-warning-bg); color: var(--ui-warning-text); }
+.sl-a-pill.sl-a-low { background: var(--ui-accent-soft); color: var(--ui-accent); }
+.sl-a-pill.sl-a-info { background: var(--ui-surface-2); color: var(--ui-text-secondary); }
+.sl-a-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.sl-a-search {
+    flex: 1 1 220px; min-width: 160px; font: inherit; font-size: 13px; padding: 6px 10px;
+    border: 1px solid var(--ui-border-strong); border-radius: 8px; background: var(--ui-bg); color: var(--ui-text);
+}
+.sl-a-search:focus { outline: none; border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-accent-soft); }
+.sl-a-rowcount { font-size: 12px; color: var(--ui-text-tertiary); white-space: nowrap; }
+.sl-a-tablewrap { border: 1px solid var(--ui-border); border-radius: 12px; overflow: auto; max-height: 460px; }
+.sl-a-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.sl-a-table th {
+    position: sticky; top: 0; z-index: 1; background: var(--ui-bg-secondary); text-align: left; font-weight: 600;
+    color: var(--ui-text-secondary); padding: 8px 10px; border-bottom: 1px solid var(--ui-border);
+    cursor: pointer; user-select: none; white-space: nowrap;
+}
+.sl-a-table th:hover { color: var(--ui-text); }
+.sl-a-table th.sl-a-num, .sl-a-table td.sl-a-num { text-align: right; font-variant-numeric: tabular-nums; }
+.sl-a-table td { padding: 7px 10px; border-bottom: 1px solid var(--ui-border); vertical-align: top; color: var(--ui-text); }
+.sl-a-table td.sl-a-wrap { white-space: normal; min-width: 220px; }
+.sl-a-table tr:last-child td { border-bottom: none; }
+.sl-a-table tr.sl-a-click { cursor: pointer; }
+.sl-a-table tr.sl-a-click:hover td { background: var(--ui-surface); }
+.sl-a-table tr.sl-a-selected td { background: var(--ui-accent-soft); }
+.sl-a-muted { color: var(--ui-text-tertiary); }
+.sl-a-more { display: block; margin: 8px auto 0 auto; }
+.sl-a-empty { padding: 28px 12px; text-align: center; color: var(--ui-text-tertiary); font-size: 13px; }
+.sl-a-btn {
+    appearance: none; font: inherit; font-size: 13px; font-weight: 500; padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--ui-border-strong); background: var(--ui-bg); color: var(--ui-text); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; transition: background 120ms ease, border-color 120ms ease;
+}
+.sl-a-btn:hover { background: var(--ui-bg-hover); }
+.sl-a-btn:disabled { opacity: 0.5; cursor: default; }
+.sl-a-btn svg { width: 15px; height: 15px; }
+.sl-a-btn.sl-a-primary { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent); }
+.sl-a-btn.sl-a-primary:hover { background: var(--ui-accent-hover); }
+.sl-a-btn.sl-a-danger { background: var(--ui-danger); border-color: var(--ui-danger); color: var(--ui-on-accent); }
+.sl-a-seg { display: inline-flex; border: 1px solid var(--ui-border-strong); border-radius: 8px; overflow: hidden; }
+.sl-a-seg button {
+    appearance: none; border: none; background: var(--ui-bg); color: var(--ui-text-secondary); font: inherit;
+    font-size: 13px; padding: 6px 14px; cursor: pointer;
+}
+.sl-a-seg button + button { border-left: 1px solid var(--ui-border-strong); }
+.sl-a-seg button.sl-a-active { background: var(--ui-accent); color: var(--ui-on-accent); }
+.sl-a-seg button:disabled { opacity: 0.45; cursor: not-allowed; }
+.sl-a-progress { border: 1px solid var(--ui-border); border-radius: 12px; padding: 16px; background: var(--ui-bg-secondary); }
+.sl-a-progress-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 13px; }
+.sl-a-progress-bar { height: 6px; border-radius: 3px; background: var(--ui-surface-2); overflow: hidden; }
+.sl-a-progress-fill { height: 100%; background: var(--ui-accent); border-radius: 3px; transition: width 200ms ease; }
+.sl-a-alert { border: 1px solid var(--ui-danger-border); background: var(--ui-danger-bg); color: var(--ui-danger-text); border-radius: 8px; padding: 10px 12px; font-size: 13px; margin: 10px 0; }
+.sl-a-note { border: 1px solid var(--ui-border); background: var(--ui-surface); color: var(--ui-text-secondary); border-radius: 8px; padding: 10px 12px; font-size: 12.5px; margin: 10px 0; }
+.sl-a-chart { width: 100%; border: 1px solid var(--ui-border); border-radius: 12px; padding: 10px 10px 4px 10px; background: var(--ui-bg); }
+.sl-a-chart svg { display: block; width: 100%; height: auto; }
+.sl-a-chart .sl-a-grid { stroke: var(--ui-border); stroke-width: 1; }
+.sl-a-chart .sl-a-axis { fill: var(--ui-text-tertiary); font-size: 10px; }
+.sl-a-chart .sl-a-ref { stroke: var(--ui-danger); stroke-width: 1; stroke-dasharray: 4 3; }
+.sl-a-chart .sl-a-band { fill: var(--ui-danger-bg); }
+.sl-a-chart .sl-a-s0 { stroke: var(--ui-accent); fill: none; stroke-width: 1.4; }
+.sl-a-chart .sl-a-s1 { stroke: var(--ui-text-tertiary); fill: none; stroke-width: 1.2; }
+.sl-a-chart .sl-a-s2 { stroke: var(--ui-warning-text); fill: none; stroke-width: 1.2; }
+.sl-a-chart .sl-a-s3 { stroke: var(--ui-danger); fill: none; stroke-width: 1.2; }
+.sl-a-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ui-text-secondary); margin: 4px 2px 6px 2px; }
+.sl-a-legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.sl-a-legend .sl-a-l0 { background: var(--ui-accent); }
+.sl-a-legend .sl-a-l1 { background: var(--ui-text-tertiary); }
+.sl-a-legend .sl-a-l2 { background: var(--ui-warning-text); }
+.sl-a-legend .sl-a-l3 { background: var(--ui-danger); }
+.sl-a-field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--ui-text-secondary); min-width: 0; }
+.sl-a-field input, .sl-a-field select {
+    font: inherit; font-size: 13px; padding: 6px 9px; border: 1px solid var(--ui-border-strong); border-radius: 8px;
+    background: var(--ui-bg); color: var(--ui-text);
+}
+.sl-a-field input:focus, .sl-a-field select:focus { outline: none; border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-accent-soft); }
+.sl-a-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.sl-a-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ui-text); cursor: pointer; }
+.sl-a-section { font-size: 13px; font-weight: 600; margin: 18px 0 8px 0; color: var(--ui-text); }
+"""
+
+
+def scoped_analytics_css(root_selector: str) -> str:
+    """Return :data:`ANALYTICS_CSS` with every rule prefixed by ``root_selector``.
+
+    Parameters
+    ----------
+    root_selector : str
+        The CSS selector of the widget root (e.g. ``".slls-cap"``).
+
+    Returns
+    -------
+    str
+        The scoped CSS.
+    """
+    return _scope_css(root_selector, ANALYTICS_CSS)
+
+
+ANALYTICS_JS = r"""
+function sllsEsc(s) {
+    return (s === null || s === undefined ? "" : String(s)).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function sllsFmtNum(v, digits) {
+    if (v === null || v === undefined || v === "" || isNaN(Number(v))) return "";
+    const d = digits === undefined ? 0 : digits;
+    return Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function sllsFmtPct(v) { return v === null || v === undefined || v === "" ? "" : sllsFmtNum(v, 1) + "%"; }
+function sllsFmtMoney(v, cur) {
+    if (v === null || v === undefined || v === "" || isNaN(Number(v))) return "";
+    try {
+        return Number(v).toLocaleString(undefined, { style: "currency", currency: cur || "USD", maximumFractionDigits: 0 });
+    } catch (e) { return sllsFmtNum(v, 0) + " " + (cur || ""); }
+}
+function sllsFmtDate(v) {
+    if (!v) return "";
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return String(v);
+    return d.toISOString().replace("T", " ").slice(0, 16);
+}
+function sllsPill(sev) {
+    const s = String(sev || "").toLowerCase();
+    return '<span class="sl-a-pill sl-a-' + sllsEsc(s) + '">' + sllsEsc(sev) + "</span>";
+}
+function sllsCards(container, cards) {
+    container.innerHTML = '<div class="sl-a-cards">' + cards.map((c) =>
+        '<div class="sl-a-card ' + (c.tone ? "sl-a-" + c.tone : "") + '" title="' + sllsEsc(c.title || "") + '">' +
+        '<div class="sl-a-card-label">' + sllsEsc(c.label) + "</div>" +
+        '<div class="sl-a-card-value">' + sllsEsc(c.value) + "</div>" +
+        (c.sub ? '<div class="sl-a-card-sub">' + sllsEsc(c.sub) + "</div>" : "") + "</div>"
+    ).join("") + "</div>";
+}
+function sllsTabs(container, tabs, active, onChange) {
+    container.innerHTML = '<div class="sl-a-tabs" role="tablist">' + tabs.map((t) =>
+        '<button type="button" role="tab" class="sl-a-tab' + (t.key === active ? " sl-a-active" : "") +
+        '" data-k="' + sllsEsc(t.key) + '">' + sllsEsc(t.label) +
+        (t.count !== undefined && t.count !== null ? '<span class="sl-a-tab-count">' + sllsEsc(t.count) + "</span>" : "") +
+        "</button>").join("") + "</div>";
+    container.querySelectorAll(".sl-a-tab").forEach((b) => b.addEventListener("click", () => onChange(b.dataset.k)));
+}
+// A sortable, searchable table. columns: [{ key, label, type: text|num|pct|money|date|pill|wrap, digits, render }]
+function sllsDataTable(container, opts) {
+    const state = { rows: opts.rows || [], sortKey: opts.sortKey || null, sortDir: opts.sortDir || -1,
+        query: "", limit: opts.pageSize || 200, selected: null };
+    container.innerHTML = (opts.search === false ? "" :
+        '<div class="sl-a-toolbar"><input type="search" class="sl-a-search" placeholder="' +
+        sllsEsc(opts.searchPlaceholder || "Filter\u2026") + '"><span class="sl-a-rowcount"></span>' +
+        (opts.toolbarHtml || "") + "</div>") + '<div class="sl-a-tablewrap"></div>';
+    const wrap = container.querySelector(".sl-a-tablewrap");
+    const search = container.querySelector(".sl-a-search");
+    const count = container.querySelector(".sl-a-rowcount");
+    if (search) search.addEventListener("input", () => { state.query = search.value.toLowerCase(); state.limit = opts.pageSize || 200; draw(); });
+    const isNum = (t) => t === "num" || t === "pct" || t === "money";
+    function cell(c, r) {
+        const v = r[c.key];
+        if (c.render) return c.render(v, r);
+        if (c.type === "num") return sllsFmtNum(v, c.digits || 0);
+        if (c.type === "pct") return sllsFmtPct(v);
+        if (c.type === "money") return sllsFmtMoney(v, r.Currency || opts.currency);
+        if (c.type === "date") return sllsFmtDate(v);
+        if (c.type === "pill") return sllsPill(v);
+        if (typeof v === "boolean") return v ? "Yes" : "";
+        return sllsEsc(v);
+    }
+    function filtered() {
+        let rows = state.rows;
+        if (state.query) {
+            rows = rows.filter((r) => opts.columns.some((c) => String(r[c.key] === undefined || r[c.key] === null ? "" : r[c.key]).toLowerCase().includes(state.query)));
+        }
+        if (state.sortKey) {
+            const col = opts.columns.find((c) => c.key === state.sortKey) || {};
+            const order = col.order;
+            rows = rows.slice().sort((a, b) => {
+                let x = a[state.sortKey], y = b[state.sortKey];
+                if (order) { x = order.indexOf(x); y = order.indexOf(y); }
+                else if (isNum(col.type)) { x = Number(x) || 0; y = Number(y) || 0; }
+                else { x = String(x === undefined || x === null ? "" : x).toLowerCase(); y = String(y === undefined || y === null ? "" : y).toLowerCase(); }
+                return x < y ? -state.sortDir : x > y ? state.sortDir : 0;
+            });
+        }
+        return rows;
+    }
+    function draw() {
+        const rows = filtered();
+        if (count) count.textContent = rows.length.toLocaleString() + " row" + (rows.length === 1 ? "" : "s");
+        if (!rows.length) { wrap.innerHTML = '<div class="sl-a-empty">' + sllsEsc(opts.emptyText || "Nothing to show.") + "</div>"; return; }
+        const head = "<tr>" + opts.columns.map((c) => '<th data-k="' + sllsEsc(c.key) + '" class="' + (isNum(c.type) ? "sl-a-num" : "") + '">' +
+            sllsEsc(c.label || c.key) + (state.sortKey === c.key ? (state.sortDir > 0 ? " \u25B2" : " \u25BC") : "") + "</th>").join("") + "</tr>";
+        const body = rows.slice(0, state.limit).map((r, i) =>
+            '<tr data-i="' + i + '" class="' + (opts.onRowClick ? "sl-a-click" : "") + (state.selected === r ? " sl-a-selected" : "") + '">' +
+            opts.columns.map((c) => '<td class="' + (isNum(c.type) ? "sl-a-num" : "") + (c.type === "wrap" ? "sl-a-wrap" : "") + '">' + cell(c, r) + "</td>").join("") + "</tr>").join("");
+        wrap.innerHTML = '<table class="sl-a-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table>" +
+            (rows.length > state.limit ? '<button type="button" class="sl-a-btn sl-a-more">Show more (' + (rows.length - state.limit).toLocaleString() + " remaining)</button>" : "");
+        wrap.querySelectorAll("th").forEach((th) => th.addEventListener("click", () => {
+            const k = th.dataset.k;
+            if (state.sortKey === k) state.sortDir = -state.sortDir; else { state.sortKey = k; state.sortDir = 1; }
+            draw();
+        }));
+        const more = wrap.querySelector(".sl-a-more");
+        if (more) more.addEventListener("click", () => { state.limit += opts.pageSize || 200; draw(); });
+        if (opts.onRowClick) wrap.querySelectorAll("tbody tr").forEach((tr) => tr.addEventListener("click", () => {
+            const r = rows[Number(tr.dataset.i)];
+            state.selected = r;
+            draw();
+            opts.onRowClick(r);
+        }));
+        if (opts.afterDraw) opts.afterDraw(wrap, rows);
+    }
+    draw();
+    return { setRows(rows) { state.rows = rows || []; draw(); }, redraw: draw };
+}
+// A time-series line chart. series: [{ label, values }] (up to 4), x: ISO timestamps,
+// bands: [{ start, end }] shaded regions, ref: value of a dashed reference line.
+function sllsLineChart(container, opts) {
+    const W = 900, H = opts.height || 220, L = 44, R = 10, T = 10, B = 24;
+    const x = (opts.x || []).map((t) => new Date(t).getTime());
+    if (!x.length) { container.innerHTML = '<div class="sl-a-empty">No data.</div>'; return; }
+    const n = x.length, buckets = Math.min(n, opts.points || 600), size = n / buckets;
+    const series = (opts.series || []).map((s) => {
+        const out = [];
+        for (let b = 0; b < buckets; b++) {
+            const a = Math.floor(b * size), e = Math.max(a + 1, Math.floor((b + 1) * size));
+            let m = null;
+            for (let i = a; i < e && i < n; i++) { const v = Number(s.values[i]); if (!isNaN(v) && (m === null || v > m)) m = v; }
+            out.push([x[Math.min(a, n - 1)], m]);
+        }
+        return { label: s.label, pts: out };
+    });
+    let ymax = opts.ref ? opts.ref * 1.1 : 0;
+    series.forEach((s) => s.pts.forEach((p) => { if (p[1] !== null && p[1] > ymax) ymax = p[1]; }));
+    ymax = ymax <= 0 ? 1 : ymax * 1.05;
+    // Round the axis up so the four gridlines fall on tidy values (25, 50, ...).
+    const rough = ymax / 4, mag = Math.pow(10, Math.floor(Math.log10(rough)));
+    const tick = [1, 2, 2.5, 3, 4, 5, 10].map((f) => f * mag).find((t) => t >= rough) || rough;
+    ymax = tick * 4;
+    const x0 = x[0], x1 = x[n - 1] === x0 ? x0 + 1 : x[n - 1];
+    const sx = (t) => L + (t - x0) / (x1 - x0) * (W - L - R);
+    const sy = (v) => T + (1 - v / ymax) * (H - T - B);
+    let svg = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="' + sllsEsc(opts.label || "Chart") + '">';
+    for (let g = 0; g <= 4; g++) {
+        const v = ymax * g / 4, y = sy(v);
+        svg += '<line class="sl-a-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/>';
+        svg += '<text class="sl-a-axis" x="' + (L - 6) + '" y="' + (y + 3) + '" text-anchor="end">' + Math.round(v) + (opts.unit || "") + "</text>";
+    }
+    (opts.bands || []).forEach((b) => {
+        const a = sx(new Date(b.start).getTime()), e = sx(new Date(b.end).getTime());
+        svg += '<rect class="sl-a-band" x="' + a + '" y="' + T + '" width="' + Math.max(2, e - a) + '" height="' + (H - T - B) + '"/>';
+    });
+    if (opts.ref) { const y = sy(opts.ref); svg += '<line class="sl-a-ref" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/>'; }
+    series.forEach((s, i) => {
+        let d = "", pen = false;
+        s.pts.forEach((p) => {
+            if (p[1] === null) { pen = false; return; }
+            d += (pen ? "L" : "M") + sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1) + " ";
+            pen = true;
+        });
+        svg += '<path class="sl-a-s' + i + '" d="' + d + '"/>';
+    });
+    const ticks = 6;
+    for (let k = 0; k <= ticks; k++) {
+        const t = x0 + (x1 - x0) * k / ticks, d = new Date(t);
+        const label = (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " " + String(d.getUTCHours()).padStart(2, "0") + ":00";
+        svg += '<text class="sl-a-axis" x="' + sx(t) + '" y="' + (H - 6) + '" text-anchor="' + (k === 0 ? "start" : k === ticks ? "end" : "middle") + '">' + label + "</text>";
+    }
+    svg += "</svg>";
+    const legend = '<div class="sl-a-legend">' + series.map((s, i) => '<span><i class="sl-a-l' + i + '"></i>' + sllsEsc(s.label) + "</span>").join("") +
+        (opts.ref ? '<span><i class="sl-a-l3"></i>' + sllsEsc(opts.refLabel || "Limit") + "</span>" : "") + "</div>";
+    container.innerHTML = '<div class="sl-a-chart">' + legend + svg + "</div>";
+}
+function sllsProgress(container, p, onCancel) {
+    const pct = p.total ? Math.round(100 * p.step / p.total) : 0;
+    container.innerHTML = '<div class="sl-a-progress"><div class="sl-a-progress-top"><span>' + sllsEsc(p.label || "Working\u2026") +
+        ' <span class="sl-a-muted">(' + (p.step || 0) + " / " + (p.total || 0) + ')</span></span>' +
+        '<button type="button" class="sl-a-btn" data-r="cancel">Cancel</button></div>' +
+        '<div class="sl-a-progress-bar"><div class="sl-a-progress-fill" style="width:' + pct + '%"></div></div></div>';
+    container.querySelector('[data-r="cancel"]').addEventListener("click", onCancel);
+}
+function sllsDownloadCsv(filename, columns, rows) {
+    const q = (v) => { const s = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const csv = [columns.map(q).join(",")].concat(rows.map((r) => columns.map((c) => q(r[c])).join(","))).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+}
+"""
+
+
+class StepRunner:
+    """Runs a widget job one step per frontend request, so the user can cancel between steps.
+
+    The kernel cannot receive a Cancel message while it is busy running a widget
+    action, so long work is split into steps. The widget's ``progress`` trait is
+    set to ``{"job", "step", "total", "label", "done"}``; the frontend requests the
+    next step (``step(job)``) when it sees an unfinished job, and stops
+    requesting when the user cancels.
+
+    Parameters
+    ----------
+    widget : anywidget.AnyWidget
+        The widget; it must have a synced ``progress`` Dict trait.
+    """
+
+    def __init__(self, widget):
+        self.widget = widget
+        self.job = 0
+        self.steps: List[Tuple[str, object]] = []
+        self.index = 0
+        self.on_done = None
+
+    def start(self, steps: List[Tuple[str, object]], on_done=None) -> None:
+        """Start a job made of ``(label, callable)`` steps; ``on_done`` runs after the last one."""
+        self.job += 1
+        self.steps = list(steps)
+        self.index = 0
+        self.on_done = on_done
+        self._publish(done=not self.steps)
+        if not self.steps and on_done:
+            on_done()
+
+    def step(self, job: int) -> None:
+        """Run the next step of ``job`` (ignored when it is not the current job)."""
+        if int(job or 0) != self.job or self.index >= len(self.steps):
+            return
+        try:
+            self.steps[self.index][1]()
+        except Exception as e:
+            self.steps = []
+            self.widget.progress = {
+                "job": self.job,
+                "step": self.index,
+                "total": 0,
+                "label": "",
+                "done": True,
+                "error": str(e),
+            }
+            return
+        self.index += 1
+        if self.index >= len(self.steps):
+            if self.on_done:
+                try:
+                    self.on_done()
+                except Exception as e:
+                    self.widget.progress = {
+                        "job": self.job,
+                        "step": self.index,
+                        "total": len(self.steps),
+                        "label": "",
+                        "done": True,
+                        "error": str(e),
+                    }
+                    return
+            self._publish(done=True)
+        else:
+            self._publish(done=False)
+
+    def cancel(self, job: int) -> None:
+        """Abandon ``job``."""
+        if int(job or 0) != self.job:
+            return
+        self.steps = []
+        self.widget.progress = {
+            "job": self.job,
+            "step": 0,
+            "total": 0,
+            "label": "",
+            "done": True,
+            "cancelled": True,
+        }
+
+    def _publish(self, done: bool) -> None:
+        label = "" if done else self.steps[self.index][0]
+        self.widget.progress = {
+            "job": self.job,
+            "step": self.index,
+            "total": len(self.steps),
+            "label": label,
+            "done": done,
+        }

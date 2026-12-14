@@ -11,6 +11,17 @@ from ._items import (
     get_overage_configuration,
     update_overage_configuration,
 )
+from ._metrics import (
+    list_capacity_utilization,
+    list_capacity_consumption,
+    list_throttled_operations,
+    diagnose_capacity_throttling,
+    get_capacity_recommendations,
+    capacity_showback,
+    save_capacity_metrics_history,
+)
+from ._pricing import get_fabric_cu_price
+from ._capacity_analyzer import capacity_analyzer
 
 __all__ = [
     "create_fabric_capacity",
@@ -24,4 +35,13 @@ __all__ = [
     "list_capacities",
     "get_overage_configuration",
     "update_overage_configuration",
+    "list_capacity_utilization",
+    "list_capacity_consumption",
+    "list_throttled_operations",
+    "diagnose_capacity_throttling",
+    "get_capacity_recommendations",
+    "capacity_showback",
+    "save_capacity_metrics_history",
+    "get_fabric_cu_price",
+    "capacity_analyzer",
 ]

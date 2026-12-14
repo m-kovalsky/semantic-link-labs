@@ -38,6 +38,16 @@ TOOLS = {
         "sl-reload-btn",
     ),
     "_delta_analyzer.py": ("sl-theme-btn",),
+    "capacity/_capacity_analyzer.py": (
+        "sl-theme-btn",
+        "sl-change-btn",
+        "sl-reload-btn",
+    ),
+    "security/_access_auditor.py": (
+        "sl-theme-btn",
+        "sl-change-btn",
+        "sl-reload-btn",
+    ),
     "semantic_model/_convert.py": ("sl-theme-btn", "sl-reload-btn"),
 }
 

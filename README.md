@@ -64,6 +64,13 @@ Check out the video below for an introduction to Semantic Link, Semantic Link La
     * [Migrating a Power BI Premium capacity (P sku) to a Fabric capacity (F sku)](https://github.com/microsoft/semantic-link-labs/blob/main/notebooks/Capacity%20Migration.ipynb)
     * [Migrating a Fabric Trial capacity (FT sku) to a Fabric capacity (F sku)](https://github.com/microsoft/semantic-link-labs/blob/main/notebooks/Capacity%20Migration.ipynb)
     * [Create](https://semantic-link-labs.readthedocs.io/en/stable/sempy_labs.html#sempy_labs.create_fabric_capacity)/[update](https://semantic-link-labs.readthedocs.io/en/stable/sempy_labs.html#sempy_labs.update_fabric_capacity)/[suspend](https://semantic-link-labs.readthedocs.io/en/stable/sempy_labs.html#sempy_labs.suspend_fabric_capacity)/[resume](https://semantic-link-labs.readthedocs.io/en/stable/sempy_labs.html#sempy_labs.resume_fabric_capacity) Fabric capacities
+    * [Analyze capacity utilization, throttling and top consumers with the Capacity Analyzer](https://semantic-link-labs.readthedocs.io/en/stable/sempy_labs.capacity.html#sempy_labs.capacity.capacity_analyzer)
+    * [Get capacity optimization recommendations with estimated savings](https://semantic-link-labs.readthedocs.io/en/stable/sempy_labs.capacity.html#sempy_labs.capacity.get_capacity_recommendations)
+    * [Show back / charge back capacity cost by workspace, item, domain or tag](https://semantic-link-labs.readthedocs.io/en/stable/sempy_labs.capacity.html#sempy_labs.capacity.capacity_showback)
+    * [Keep capacity metrics history beyond 14 days](https://semantic-link-labs.readthedocs.io/en/stable/sempy_labs.capacity.html#sempy_labs.capacity.save_capacity_metrics_history)
+* Security
+    * [Audit who can access what (workspace roles, item permissions, RLS / OLS roles and nested groups) with the Access Auditor](https://semantic-link-labs.readthedocs.io/en/stable/sempy_labs.security.html#sempy_labs.security.access_auditor)
+    * [Find access risks with a recommended fix for each](https://semantic-link-labs.readthedocs.io/en/stable/sempy_labs.security.html#sempy_labs.security.list_access_risks)
 * Lakehouses
     * [Optimize lakehouse tables](https://github.com/microsoft/semantic-link-labs/wiki/Code-Examples#optimize-lakehouse-tables)
     * [Vacuum lakehouse tables](https://github.com/microsoft/semantic-link-labs/wiki/Code-Examples#vacuum-lakehouse-tables)

@@ -299,12 +299,72 @@ _TOOLS: tuple = (
             "Compact and V-Order a table feeding a Direct Lake model.",
         ),
     },
+    {
+        "key": "capacity_analyzer",
+        "name": "Capacity Analyzer",
+        "description": "Find what drives capacity usage and throttling, attribute its cost and get optimization recommendations.",
+        "tags": ("Capacity", "Admin"),
+        "icon": "activity",
+        "module": "sempy_labs.capacity._capacity_analyzer",
+        "function": "capacity_analyzer",
+        "does": (
+            "Chart a capacity's smoothed utilization and throttling thresholds "
+            "from the Capacity Metrics app or capacity overview events.",
+            "Pinpoint throttling windows and the items which caused them, plus "
+            "the throttled queries and refreshes from workspace monitoring.",
+            "Rank the items, workspaces and operations consuming the most CUs.",
+            "Show back or charge back the capacity's cost by workspace, item, "
+            "item type, operation, domain or tag.",
+            "Recommend right-sizing, pausing idle hours, reservations, surge "
+            "protection, rescheduling and per-item tuning, with estimated "
+            "monthly savings.",
+            "Save the utilization history to a lakehouse to keep more than 14 days.",
+        ),
+        "when": (
+            "Users report slow or failing reports and you suspect throttling.",
+            "You need to cut the Fabric bill or decide whether to resize a capacity.",
+            "Finance asks which teams are using the capacity.",
+        ),
+    },
+    {
+        "key": "access_auditor",
+        "name": "Access Auditor",
+        "description": "See who can access what, including RLS roles and nested groups, and fix security risks.",
+        "tags": ("Admin", "Semantic Model"),
+        "icon": "shield_check",
+        "module": "sempy_labs.security._access_auditor",
+        "function": "access_auditor",
+        "does": (
+            "Combine workspace roles, item permissions and semantic model "
+            "roles (RLS / OLS) into one effective-access view.",
+            "Expand security groups to their nested members.",
+            "Look up everything a person can reach, or everyone who can reach an item.",
+            "Flag risks - RLS bypassed by editors, roles without members, "
+            "readers outside every role, missing or excessive admins, guests "
+            "with edit access, reshare grants, items published to web - each "
+            "with a recommended fix.",
+            "Audit selected workspaces, or the whole tenant as a Fabric admin, "
+            "and save each audit to a lakehouse.",
+        ),
+        "when": (
+            "Preparing for a security or compliance review.",
+            "Checking that row-level security actually applies to report consumers.",
+            "Answering 'who can see this data?' for a person or an item.",
+        ),
+    },
 )
 
 _TOOLS_BY_KEY = {tool["key"]: tool for tool in _TOOLS}
 
 # Fabric item types, in the order shown in the splash-screen filter.
-_CATEGORY_ORDER = ("Semantic Model", "Direct Lake", "Report", "Lakehouse", "Admin")
+_CATEGORY_ORDER = (
+    "Semantic Model",
+    "Direct Lake",
+    "Report",
+    "Lakehouse",
+    "Capacity",
+    "Admin",
+)
 
 _SPARK_REQUIRED_NOTE = "Requires a PySpark notebook."
 

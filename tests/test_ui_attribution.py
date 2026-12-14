@@ -14,6 +14,7 @@ ROOT = Path(__file__).parents[1] / "src" / "sempy_labs"
 TOOLS = (
     "_app.py",
     "_delta_analyzer.py",
+    "capacity/_capacity_analyzer.py",
     "lakehouse/_lakehouse_manager.py",
     "semantic_model/_bpa.py",
     "semantic_model/_dax_perf.py",
@@ -25,6 +26,7 @@ TOOLS = (
     "semantic_model/_perspective_editor.py",
     "semantic_model/_refresh_manager.py",
     "semantic_model/_vertipaq_analyzer.py",
+    "security/_access_auditor.py",
 )
 
 
